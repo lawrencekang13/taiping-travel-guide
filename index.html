@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taiping Interactive Travel Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Harmony -->
+    <!-- Application Structure Plan: A tab-based single-page application. The primary navigation separates "Attractions" and "Food". Both sections now include secondary filters for time of day (Morning, Noon, Night) or meal type, including Halal status. This structure is intuitive for trip planning. Content is displayed in a responsive card grid. This design prioritizes user-driven exploration. -->
+    <!-- Visualization & Content Choices: Report Info: Curated lists of attractions and restaurants. Goal: Inform, Organize, Compare. Viz/Presentation Method: Interactive card-based layout using HTML and Tailwind CSS. Interaction: Vanilla JS handles language switching, tab switching, and content filtering. Justification: This method turns a static list into a dynamic planning tool. It's fast, responsive, and directly serves the user's need to flexibly browse and select places. Library/Method: Vanilla JS for all interactions, Tailwind CSS for styling. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #FDFBF7;
+            color: #4A4A4A;
+        }
+        .nav-btn {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-btn.active {
+            color: #C0846A;
+            border-bottom-color: #C0846A;
+        }
+        .filter-btn, .lang-btn {
+            transition: all 0.3s ease;
+        }
+        .filter-btn.active, .lang-btn.active {
+            background-color: #C0846A;
+            color: #FFFFFF;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            will-change: transform;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+        .booking-note {
+            background-color: #FFF7E6;
+            color: #D97706;
+            border-left: 3px solid #FBBF24;
+        }
+        .halal-tag {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: white;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 py-8 md:py-12 max-w-7xl">
+        
+        <header class="text-center mb-8 md:mb-12">
+            <h1 id="main-title" class="text-3xl md:text-5xl font-bold text-[#4A4A4A] mb-2" data-lang-key="header.title"></h1>
+            <p id="subtitle" class="text-lg text-gray-500" data-lang-key="header.subtitle"></p>
+            <div id="lang-switcher" class="flex justify-center gap-2 mt-4">
+                <button data-lang="en" class="lang-btn active bg-white text-gray-700 font-medium py-1 px-3 rounded-full text-sm shadow-sm">EN</button>
+                <button data-lang="zh" class="lang-btn bg-white text-gray-700 font-medium py-1 px-3 rounded-full text-sm shadow-sm">ZH</button>
+                <button data-lang="ms" class="lang-btn bg-white text-gray-700 font-medium py-1 px-3 rounded-full text-sm shadow-sm">MS</button>
+            </div>
+        </header>
+
+        <nav class="flex justify-center border-b border-gray-200 mb-8">
+            <button id="nav-attractions" class="nav-btn text-lg font-medium px-6 py-3 active" data-lang-key="nav.attractions"></button>
+            <button id="nav-food" class="nav-btn text-lg font-medium px-6 py-3" data-lang-key="nav.food"></button>
+        </nav>
+
+        <main>
+            <section id="attractions-content">
+                 <div class="text-center mb-8">
+                    <p id="attractions-intro" class="text-gray-600 mb-4" data-lang-key="attractionsSection.intro"></p>
+                    <div id="attractions-filters" class="flex flex-wrap justify-center gap-2">
+                        <button data-filter="all" class="filter-btn active bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.all"></button>
+                        <button data-filter="morning" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.morning"></button>
+                        <button data-filter="noon" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.noon"></button>
+                        <button data-filter="night" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.night"></button>
+                    </div>
+                </div>
+                <div id="attractions-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                </div>
+            </section>
+
+            <section id="food-content" class="hidden">
+                <div class="text-center mb-8">
+                    <p id="food-intro" class="text-gray-600 mb-4" data-lang-key="foodSection.intro"></p>
+                    <div id="food-filters" class="flex flex-wrap justify-center gap-2">
+                        <button data-filter="all" class="filter-btn active bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.all"></button>
+                        <button data-filter="breakfast" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.breakfast"></button>
+                        <button data-filter="lunch" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.lunch"></button>
+                        <button data-filter="dinner" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.dinner"></button>
+                        <button data-filter="halal" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.halal"></button>
+                        <button data-filter="pork-free" class="filter-btn bg-white text-gray-700 font-medium py-2 px-4 rounded-full shadow-sm" data-lang-key="filters.porkFree"></button>
+                    </div>
+                </div>
+                <div id="food-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                </div>
+            </section>
+        </main>
+
+    </div>
+
+    <script>
+        const languageData = {
+            en: {
+                header: { title: "Taiping Interactive Travel Guide", subtitle: "Explore the best attractions and food in the Rain Town" },
+                nav: { attractions: "Must-Visit Attractions", food: "Food Recommendations" },
+                attractionsSection: { intro: "Explore Taiping's rich natural and historical heritage. Some activities like horseback riding and firefly tours are recommended to be booked in advance." },
+                foodSection: { intro: "From traditional old shops to modern cafes, filter and find the Taiping delicacies you want to taste." },
+                filters: { all: "All", morning: "Morning", noon: "Noon", night: "Night", breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", halal: "Halal", porkFree: "Pork-Free" },
+                card: { address: "Address", hours: "Hours", source: "Source", navigate: "Navigate", bookingNotePrefix: "💡 ", halal: "Halal", porkFree: "Pork-Free" }
+            },
+            zh: {
+                header: { title: "太平自由行互动指南", subtitle: "探索雨城最棒的景点与美食" },
+                nav: { attractions: "必游景点", food: "美食推荐" },
+                attractionsSection: { intro: "探索太平丰富的自然与历史遗产。部分活动如骑马、观赏萤火虫等建议提前预约。" },
+                foodSection: { intro: "从传统老字号到现代咖啡馆，筛选您想品尝的太平美味。" },
+                filters: { all: "全部", morning: "早上", noon: "中午", night: "晚上", breakfast: "早餐", lunch: "午餐", dinner: "晚餐", halal: "清真", porkFree: "无猪肉" },
+                card: { address: "地址", hours: "时间", source: "资料来源", navigate: "导航前往", bookingNotePrefix: "💡 ", halal: "清真", porkFree: "无猪肉" }
+            },
+            ms: {
+                header: { title: "Panduan Pelancongan Interaktif Taiping", subtitle: "Terokai tarikan dan makanan terbaik di Bandar Hujan" },
+                nav: { attractions: "Tarikan Mesti Dilawati", food: "Cadangan Makanan" },
+                attractionsSection: { intro: "Terokai warisan semula jadi dan sejarah Taiping yang kaya. Beberapa aktiviti seperti menunggang kuda dan lawatan kelip-kelip disyorkan untuk ditempah lebih awal." },
+                foodSection: { intro: "Daripada kedai lama tradisional hingga kafe moden, tapis dan cari makanan istimewa Taiping yang ingin anda rasa." },
+                filters: { all: "Semua", morning: "Pagi", noon: "Tengah Hari", night: "Malam", breakfast: "Sarapan", lunch: "Makan Tengah Hari", dinner: "Makan Malam", halal: "Halal", porkFree: "Tanpa Babi" },
+                card: { address: "Alamat", hours: "Waktu", source: "Sumber", navigate: "Navigasi", bookingNotePrefix: "💡 ", halal: "Halal", porkFree: "Tanpa Babi" }
+            }
+        };
+
+        const attractionsData = [
+            { name: { en: "Taiping Lake Gardens", zh: "太平湖公园", ms: "Taman Tasik Taiping" }, category: ['morning', 'noon', 'night'], description: { en: "Malaysia's first public garden, converted from an abandoned tin mine lake. The branches of the century-old rain trees gracefully extend to the lake surface, creating a picturesque scene.", zh: "马来西亚第一座公共花园，由废弃锡矿湖改造而成。湖畔百年雨树的枝干婀娜地延伸至湖面，景色如诗如画。", ms: "Taman awam pertama di Malaysia, diubah suai daripada tasik lombong bijih timah terbiar. Dahan-dahan pokok hujan yang berusia berabad-abad menjulur anggun ke permukaan tasik, mencipta pemandangan yang indah." }, address: "Jalan Pekeliling, 34000 Taiping, Perak", hours: { en: "24 hours", zh: "24小时开放", ms: "24 jam" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Taiping+Lake+Gardens", booking: false, sourceLink: "https://thesmartlocal.my/taiping-lake-gardens/" },
+            { name: { en: "Taiping Equestrian Park (Tapak Semaian MPT)", zh: "太平马场 (Tapak Semaian MPT)", ms: "Taman Ekuestrian Taiping (Tapak Semaian MPT)" }, category: ['morning', 'noon'], description: { en: "Located near Taiping Lake Gardens, it offers professional horseback riding experiences. Contact: Dinah Redmond (012-311 4177).", zh: "位于太平湖公园附近，提供专业骑马体验。无论大人还是小孩，都可以在教练的指导下，安全地享受骑马的乐趣。联系人: Dinah Redmond (012-311 4177)。", ms: "Terletak berhampiran Taman Tasik Taiping, ia menawarkan pengalaman menunggang kuda profesional. Hubungi: Dinah Redmond (012-311 4177)." }, address: "Jalan Bukit Larut, 34000 Taiping, Perak", hours: { en: "Tue-Fri: 8:30-11:00 & 15:30-19:00 | Sat-Sun: 8:30-19:00 | Mon: Closed", zh: "周二-五: 8:30-11:00 & 15:30-19:00 | 周六日: 8:30-19:00 | 周一休息", ms: "Sel-Jum: 8:30-11:00 & 15:30-19:00 | Sab-Ahd: 8:30-19:00 | Isnin: Tutup" }, mapsLink: "https://www.bing.com/maps?&mepi=101~Directions~Unknown~Direction_Button&ty=0&rtp=pos.4.857964992523193_100.75639343261719__Taiping%20Bike%20Park__e_~&mode=d&v=2&sV=1", booking: true, bookingText: { en: "Advance booking is recommended", zh: "建议提前联系预约", ms: "Tempahan awal adalah disyorkan" }, sourceLink: "https://cpymoos.com/2013/03/taiping-equine-park/" },
+            { name: { en: "Microlight Flying (Flytrike)", zh: "滑翔机体验 (Flytrike)", ms: "Penerbangan Mikrolight (Flytrike)" }, category: ['morning', 'noon'], description: { en: "Experience a light aircraft flight and overlook the beautiful scenery of Taiping from the air. This is an exciting and unique activity that requires advance booking.", zh: "体验轻型滑翔机，从空中俯瞰太平美景。这是一项刺激且独特的活动，由专业公司提供服务，需提前预约。", ms: "Alami penerbangan pesawat ringan dan lihat pemandangan indah Taiping dari udara. Ini adalah aktiviti yang menarik dan unik yang memerlukan tempahan awal." }, address: "Lapangan Terbang Taiping-Tekah, Jalan Tekkah 1, 34000 Taiping", hours: { en: "Booking required (012-544 0297)", zh: "需提前预约 (012-544 0297)", ms: "Tempahan diperlukan (012-544 0297)" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Lapangan+Terbang+Taiping-Tekah", booking: true, bookingText: { en: "This activity must be booked in advance", zh: "此活动必须提前预约", ms: "Aktiviti ini mesti ditempah terlebih dahulu" }, sourceLink: "https://www.facebook.com/flytrikemy" },
+            { name: { en: "Maxwell Hill (Bukit Larut)", zh: "太平山 (Bukit Larut)", ms: "Bukit Larut (Maxwell Hill)" }, category: ['morning', 'noon'], description: { en: "Malaysia's oldest hill station at about 1,250 meters. Take a jeep ride up the hill to enjoy the fresh air and see rare plants.", zh: "马来西亚最古老的高原度假村，海拔约1250米。乘坐吉普车上山，享受清新空气，观赏山景与稀有植物。", ms: "Stesen bukit tertua di Malaysia pada ketinggian kira-kira 1,250 meter. Naik jip ke atas bukit untuk menikmati udara segar dan melihat tumbuhan yang jarang ditemui." }, address: "Jalan Bukit Larut, 34000 Taiping, Perak", hours: { en: "Jeep Service: 8:00 AM - 5:00 PM", zh: "吉普车服务: 8:00 AM - 5:00 PM", ms: "Perkhidmatan Jip: 8:00 PG - 5:00 PTG" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Bukit+Larut+Jeep+Station", booking: true, bookingText: { en: "It is recommended to purchase jeep tickets early", zh: "吉普车票建议提早前往购买", ms: "Adalah disyorkan untuk membeli tiket jip lebih awal" }, sourceLink: "https://www.penang-insider.com/bukit-larut-maxwell-hill-guide/" },
+            { name: { en: "Taiping Zoo & Night Safari", zh: "太平动物园与夜间动物园", ms: "Zoo Taiping & Safari Malam" }, category: ['morning', 'noon', 'night'], description: { en: "Located in a natural setting within the Lake Gardens, it's the only night safari on Peninsular Malaysia. Observe nocturnal animals in soft lighting.", zh: "坐落于太平湖公园的自然环境中，是马来西亚半岛唯一的夜间动物园。在柔和灯光下观察夜行动物，体验独特乐趣。", ms: "Terletak dalam persekitaran semula jadi di Taman Tasik, ia merupakan satu-satunya safari malam di Semenanjung Malaysia. Perhatikan haiwan nokturnal dalam cahaya lembut." }, address: "Jalan Taman Tasik Taiping, 34000 Taiping, Perak", hours: { en: "Day: 8:30-18:00 | Night: 20:00-23:00", zh: "日间: 8:30-18:00 | 夜间: 20:00-23:00", ms: "Siang: 8:30-18:00 | Malam: 20:00-23:00" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Taiping+Zoo+%26+Night+Safari", booking: false, sourceLink: "https://zootaiping.gov.my/" },
+            { name: { en: "Perak Museum", zh: "霹雳博物馆", ms: "Muzium Perak" }, category: ['morning', 'noon'], description: { en: "Malaysia's oldest museum, with over a century of history. Its pure white Moorish and Victorian style building is a highlight in itself.", zh: "马来西亚最古老的博物馆，拥有超过百年历史。纯白色的摩尔式与维多利亚风格结合的建筑本身就是一大看点。", ms: "Muzium tertua di Malaysia, dengan sejarah lebih seabad. Bangunan gaya Moor dan Victoria yang putih bersih adalah tarikan utamanya." }, address: "Jalan Taming Sari, 34000 Taiping, Perak", hours: { en: "9:00 AM - 5:00 PM", zh: "9:00 AM - 5:00 PM", ms: "9:00 PG - 5:00 PTG" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Perak+Museum", booking: false, sourceLink: "http://www.jmm.gov.my/en/museum/perak-museum" },
+            { name: { en: "Kuala Sepetang Fishing Village", zh: "十八丁渔村", ms: "Kampung Nelayan Kuala Sepetang" }, category: ['morning', 'noon', 'night'], description: { en: "A vibrant Chinese fishing village. Visit Malaysia's first railway track site, 3D murals, mangrove forests, charcoal kilns, and take a boat trip to see eagles and fireflies.", zh: "一个充满活力的华人渔村。可参观马来西亚第一条火车路遗址、3D壁画、红树林、炭窑，还可乘船出海观看老鹰寻食和夜晚的萤火虫。", ms: "Sebuah perkampungan nelayan Cina yang meriah. Lawati tapak landasan kereta api pertama Malaysia, mural 3D, hutan bakau, kilang arang, dan naiki bot untuk melihat helang dan kelip-kelip." }, address: "Kuala Sepetang, 34650 Taiping, Perak", hours: { en: "All day", zh: "全天开放", ms: "Sepanjang hari" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Kuala+Sepetang", booking: true, bookingText: { en: "Boat tours for fireflies & eagles are recommended to be booked in advance", zh: "萤火虫之旅、老鹰寻食等船游活动建议提前预订", ms: "Lawatan bot untuk kelip-kelip & helang disyorkan untuk ditempah lebih awal" }, sourceLink: "https://nexttrip.my/%E9%9C%B9%E9%9B%B3%E5%B7%9E%E5%8D%81%E5%85%AB%E4%B8%8丁kuala-sepetang%E4%B9%8B%E4%B8%80%E6%97%A5%E6%B8%B8%E5%A5%BD%E5%8E%BB%E5%A4%84/" },
+            { name: { en: "Mr Chuah's Charcoal Factory", zh: "泉成炭窑", ms: "Kilang Arang Mr Chuah" }, category: ['morning', 'noon'], description: { en: "Located in Kuala Sepetang, it is one of the largest mangrove charcoal kilns in Malaysia. You can witness the traditional charcoal making process here.", zh: "位于十八丁，是马来西亚最大的红树木炭窑之一。您可以在这里亲眼目睹传统制炭的全过程，富有教育意义。", ms: "Terletak di Kuala Sepetang, ia adalah salah satu kilang arang bakau terbesar di Malaysia. Anda boleh menyaksikan proses pembuatan arang tradisional di sini." }, address: "Jalan Taiping - Kuala Sepetang, 34650 Kuala Sepetang, Perak", hours: { en: "Approx. 9:00 AM - 5:00 PM", zh: "约 9:00 AM - 5:00 PM", ms: "Lebih kurang 9:00 PG - 5:00 PTG" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Kuala+Sepetang+Charcoal+Factory", booking: false, sourceLink: "https://www.luvfeelin.com/2022/07/my-charcoal-factory-chuan-seng-kuala-sepetang.html" },
+            { name: { en: "Antong Coffee Mill", zh: "安东咖啡厂", ms: "Kilang Kopi Antong" }, category: ['morning', 'noon'], description: { en: "Malaysia's oldest coffee mill. Enjoy a free tour of the coffee making process, taste authentic white coffee, and learn about history at the 'Sun Moon' building.", zh: "马来西亚历史最悠久的咖啡厂。可免费参观咖啡制作过程，品尝地道白咖啡，并在“日月楼”了解历史故事。", ms: "Kilang kopi tertua di Malaysia. Nikmati lawatan percuma proses pembuatan kopi, rasa kopi putih asli, dan pelajari sejarah di bangunan 'Sun Moon'." }, address: "No. 8A, Jalan Assam Kumbang, 34000 Taiping, Perak", hours: { en: "8:30 AM - 5:30 PM", zh: "8:30 AM - 5:30 PM", ms: "8:30 PG - 5:30 PTG" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Antong+Coffee+Mill", booking: false, sourceLink: "https://www.luvfeelin.com/2016/08/taiping-aun-tong-coffee-factory.html" },
+            { name: { en: "Spritzer EcoPark", zh: "太平必胜生态公园", ms: "Spritzer EcoPark" }, category: ['morning', 'noon'], description: { en: "A family-friendly park combining leisure, entertainment, and education. Learn about water sources, play mini-golf, or relax in the lush green environment.", zh: "一个结合休闲、娱乐与教育的家庭友好型公园。您可以在这里了解水源知识，体验迷你高尔夫，或在绿意盎然的环境中放松身心。", ms: "Taman mesra keluarga yang menggabungkan riadah, hiburan, dan pendidikan. Pelajari tentang sumber air, bermain golf mini, atau berehat di persekitaran hijau yang subur." }, address: "Lot 898, Jalan Reservoir, Off Jalan Air Kuning, 34000 Taiping", hours: { en: "Daily 10:00 AM - 6:00 PM", zh: "每日 10:00 AM - 6:00 PM", ms: "Setiap hari 10:00 PG - 6:00 PTG" }, mapsLink: "https://www.bing.com/maps?&mepi=56~Directions~Embedded~Direction_Button&ty=0&rtp=pos.4.820744037628174_100.75202941894531__Spritzer%20EcoPark__e_~&mode=d&v=2&sV=1", booking: false, sourceLink: "https://cpymoos.com/2019/11/travel-with-kids-taiping-perak-spritzer-eco-park/" },
+            { name: { en: "Taiping Sentral Mall", zh: "太平第一广场", ms: "Taiping Sentral Mall" }, category: ['morning', 'noon', 'night'], description: { en: "Taiping's main modern shopping mall, perfect for a hot afternoon or a rainy day. You can shop, watch movies, and dine here.", zh: "太平最主要的现代化购物中心，适合在炎热午后或雨天作为室内备选活动。可购物、看电影、用餐。", ms: "Pusat membeli-belah moden utama di Taiping, sesuai untuk aktiviti dalaman pada waktu petang yang panas atau hari hujan. Anda boleh membeli-belah, menonton wayang, dan makan di sini." }, address: "No. 36, Jalan Istana Larut, 34000 Taiping, Perak", hours: { en: "10:00 AM - 10:00 PM", zh: "10:00 AM - 10:00 PM", ms: "10:00 PG - 10:00 MLM" }, mapsLink: "https://www.google.com/maps/search/?api=1&query=Taiping+Sentral+Mall", booking: false, sourceLink: "https://tsmall.my/" }
+        ];
+
+        const foodData = [
+            { category: 'breakfast', halalStatus: 'pork-free', name: { en: "BLANK room coffee", zh: "BLANK room coffee", ms: "BLANK room coffee" }, description: { en: "One of Taiping's newest trendy cafes, converted from a toy store with a stylish design. Besides high-quality coffee, it also serves main courses.", zh: "太平最新的网红咖啡馆之一，由玩具店改造，空间设计感十足。除了高品质咖啡，还提供主食。", ms: "Salah satu kafe bergaya terbaru di Taiping, diubah suai dari kedai mainan dengan reka bentuk yang bergaya. Selain kopi berkualiti tinggi, ia juga menyajikan hidangan utama." }, address: "30, Jalan TBC 2, Taiping Business Centre, 34000 Taiping", hours: "9:00 AM - 6:30 PM", sourceLink: "https://my.food-menu.org/menu/blankroom", mapsLink: "https://www.google.com/maps/search/?api=1&query=BLANK+room+coffee+Taiping" },
+            { category: 'breakfast', halalStatus: 'pork-free', name: { en: "Jiran Kopitiam", zh: "Jiran Kopitiam", ms: "Jiran Kopitiam" }, description: { en: "A very popular modern cafe. The environment is clean and bright with a simple design, perfect for photos. Their creative toasts and specialty coffee are recommended.", zh: "一家极具人气的现代化咖啡馆。环境干净明亮，设计简约，非常适合拍照。推荐他们的创意吐司和特色咖啡。", ms: "Kafe moden yang sangat popular. Persekitarannya bersih dan cerah dengan reka bentuk yang ringkas, sesuai untuk bergambar. Roti bakar kreatif dan kopi istimewa mereka disyorkan." }, address: "111, Jalan Taming Sari, 34000 Taiping, Perak", hours: "Approx. 8:00 AM - 5:00 PM (Closed on Wed)", sourceLink: "https://www.facebook.com/p/Jiran-Kopitiam-61559805725720/", mapsLink: "https://www.google.com/maps/search/?api=1&query=Jiran+Kopitiam+Taiping" },
+            { category: 'breakfast', halalStatus: 'pork-free', name: { en: "Cheeky Summer", zh: "Cheeky Summer", ms: "Cheeky Summer" }, description: { en: "A trendy cafe full of summer vibes and design sense. Offers high-quality pour-over coffee, creative drinks, and exquisite brunch items.", zh: "一家充满夏日气息和设计感的网红咖啡馆。提供高品质的手冲咖啡、创意饮品和精致的早午餐。", ms: "Kafe bergaya yang penuh dengan suasana musim panas dan reka bentuk. Menawarkan kopi titis berkualiti tinggi, minuman kreatif, dan hidangan sarapan lewat pagi yang indah." }, address: "63, Jalan Taming Sari, 34000 Taiping, Perak", hours: "Approx. 10:00 AM - 6:00 PM (Closed on Mon, Tue)", sourceLink: "https://www.facebook.com/Cheekysummer92/", mapsLink: "https://www.google.com/maps/search/?api=1&query=Cheeky+Summer+Taiping" },
+            { category: 'lunch', halalStatus: 'halal', name: { en: "Restoran Yut Sun", zh: "玉顺茶餐室", ms: "Restoran Yut Sun" }, description: { en: "A traditional old shop with a great atmosphere. Famous for its Hainanese Chicken Chop, white coffee, and toast. A good background for cultural photos.", zh: "传统老店氛围，老茶室桌面/瓷砖风格，文化拍照好背景。主打海南式鸡扒、白咖啡、油炸小吃、吐司。", ms: "Suasana kedai lama tradisional. Terkenal dengan Hainanese Chicken Chop, kopi putih, dan roti bakar. Latar belakang yang baik untuk gambar budaya." }, address: "78, Jalan Pasar, 34000 Taiping, Perak", hours: "Approx. 8:00 AM - 6:00 PM", sourceLink: "https://maps.app.goo.gl/LHy9m9sKvemtKuTB6", mapsLink: "https://www.google.com/maps/search/?api=1&query=Restoran+Yut+Sun+Taiping" },
+            { category: 'lunch', halalStatus: 'pork-free', name: { en: "STG Taiping", zh: "STG Taiping", ms: "STG Taiping" }, description: { en: "Located within Spritzer EcoPark, offering a mix of local and western dishes like Char Kuey Teow, Satay, and creative cakes. Great for families.", zh: "位于 Spritzer EcoPark 内，环境清新。提供炒粿条、沙爹、冬阴功等联合式菜式及创意咖啡蛋糕。户外座位适合儿童，是休闲聚餐的好去处。", ms: "Terletak di dalam Spritzer EcoPark, menawarkan campuran hidangan tempatan dan barat seperti Char Kuey Teow, Sate, dan kek kreatif. Sesuai untuk keluarga." }, address: "Spritzer EcoPark, Jalan Reservoir, 34000 Taiping", hours: "10:00 AM - 6:00 PM", sourceLink: "https://www.tripadvisor.com/Restaurant_Review-g670111-d12903820-Reviews-Stg_Taiping-Taiping_Larut_Matang_dan_Selama_District_Perak.html", mapsLink: "https://www.google.com/maps/search/?api=1&query=STG+Taiping" },
+            { category: 'dinner', halalStatus: 'halal', name: { en: "Restaurant Doli", zh: "多利餐馆", ms: "Restoran Doli" }, description: { en: "A classic local spot known for Malay-style fried rice, laksa, and budget-friendly set meals. Open late.", zh: "主打马来式炒饭、叻沙、餐馆经济套餐。不花俏却经典本地风味，营业至深夜。", ms: "Tempat tempatan klasik yang terkenal dengan nasi goreng gaya Melayu, laksa, dan set makanan bajet. Buka sehingga lewat malam." }, address: "Jalan Tupai, 34000 Taiping, Perak", hours: "Late Night", sourceLink: "https://maps.app.goo.gl/eb267vzyPCKnH6MK6", mapsLink: "https://www.google.com/maps/search/?api=1&query=Restaurant+Doli+Taiping" },
+            { category: 'dinner', halalStatus: 'halal', name: { en: "Nasi Kandar Beratur 786", zh: "Nasi Kandar Beratur 786", ms: "Nasi Kandar Beratur 786" }, description: { en: "Popular Nasi Kandar spot with a variety of chicken, mutton, and curry dishes. The queue indicates it's worth the wait for its good value and local taste.", zh: "菜盘分割式Nasi Kandar，鸡、羊、咖喱数量可选。性价比高，排队即代表值得尝试，适合喜欢尝试咖喱的孩子。", ms: "Nasi Kandar yang popular dengan pelbagai hidangan ayam, kambing, dan kari. Beratur panjang menandakan ia berbaloi untuk dicuba kerana nilai dan rasa tempatannya." }, address: "Jalan Stesen, 34000 Taiping, Perak", hours: "Evening till late", sourceLink: "https://www.facebook.com/NasiKandarBeratur786/", mapsLink: "https://www.google.com/maps/search/?api=1&query=Nasi+Kandar+Beratur+786+Taiping" },
+            { category: 'lunch', halalStatus: 'pork-free', name: { en: "Larut Matang Hawker Centre", zh: "拉律马登美食中心", ms: "Pusat Penjaja Larut Matang" }, description: { en: "A diverse food court with stalls for rojak, fruit ice, coffee, Chapati, Mee Rebus, etc. Halal and Non-Halal sections are separated.", zh: "集rojak、水果冰、咖啡档、Chapati、Mee Rebus等档口多元组合。地面层划清清真/非清真区域，小朋友可以自己挑选想尝试的食物。", ms: "Medan selera yang pelbagai dengan gerai untuk rojak, ais buah, kopi, Chapati, Mee Rebus, dll. Bahagian Halal dan Bukan Halal diasingkan." }, address: "Jalan Panggung Wayang, 34000 Taiping, Perak", hours: "Approx. 7:30 AM - 9:30 PM", sourceLink: "https://www.tripadvisor.com/Restaurant_Review-g670111-d3795034-Reviews-Larut_Matang_Hawker_Centre-Taiping_Larut_Matang_dan_Selama_District_Perak.html", mapsLink: "https://www.google.com/maps/search/?api=1&query=Larut+Matang+Hawker+Centre" },
+            { category: 'dinner', halalStatus: 'halal', name: { en: "The Gate Cafe Taiping", zh: "大门咖啡馆", ms: "The Gate Cafe Taiping" }, description: { en: "Modern fusion style, offering Nasi Chicken Chop, soup rice, pasta, and fish & chips. Spacious and suitable for families with strollers.", zh: "现代融合风，提供Nasi Chicken Chop、汤饭、意面、炸鱼薯条等。空间宽敞，可携带儿童推车，餐点口味适中。", ms: "Gaya fusion moden, menawarkan Nasi Chicken Chop, nasi sup, pasta, dan ikan & kentang goreng. Luas dan sesuai untuk keluarga dengan kereta sorong." }, address: "2, Jalan Taming Sari, 34000 Taiping, Perak", hours: "12:00 PM - 10:00 PM", sourceLink: "https://maps.app.goo.gl/JBzbzmjiZGDLNKAVA", mapsLink: "https://www.google.com/maps/search/?api=1&query=The+Gate+Cafe+Taiping" },
+            { category: 'dinner', halalStatus: 'pork-free', name: { en: "The Greenhouse Cafe Taiping", zh: "绿屋咖啡馆", ms: "The Greenhouse Cafe Taiping" }, description: { en: "A plant-filled cafe serving Nasi Goreng Greenhouse, Mee Mamak, pasta, and burgers. Features a kids' corner and a relaxing atmosphere.", zh: "植栽咖啡馆风格，供应特色炒饭、Mee Mamak、西式意面、汉堡等。绿植包围，设有儿童区，氛围好，适合慢节奏消费。", ms: "Kafe yang dipenuhi tumbuhan menghidangkan Nasi Goreng Greenhouse, Mee Mamak, pasta, dan burger. Mempunyai sudut kanak-kanak dan suasana yang menenangkan." }, address: "Jalan Istana Larut, 34000 Taiping, Perak", hours: "12:00 PM - 10:00 PM", sourceLink: "https://dahcuti.com/the-greenhouse-cafe-taiping/", mapsLink: "https://www.google.com/maps/search/?api=1&query=The+Greenhouse+Cafe+Taiping" },
+            { category: 'breakfast', halalStatus: 'pork-free', name: { en: "Yinn’s Patisserie", zh: "尹氏咖啡小馆", ms: "Yinn’s Patisserie" }, description: { en: "Specializes in cream cakes, handmade toast, and light meals. The cakes are delicious but not overly sweet, perfect for kids and photo lovers.", zh: "主打奶油蛋糕、手工吐司、冷泡茶饮、轻食。蛋糕好吃但不甜腻，适合爱拍照和爱甜食的小朋友。", ms: "Pakar dalam kek krim, roti bakar buatan tangan, dan makanan ringan. Keknya lazat tetapi tidak terlalu manis, sesuai untuk kanak-kanak dan peminat fotografi." }, address: "17, Jalan Berek, 34000 Taiping, Perak", hours: "10:00 AM - 6:00 PM", sourceLink: "https://dahcuti.com/yinns-patisserie-taiping/", mapsLink: "https://www.google.com/maps/search/?api=1&query=Yinn’s+Patisserie+Taiping" },
+            { category: 'breakfast', halalStatus: 'halal', name: { en: "Lian Thong Halal Restaurant", zh: "蓮東清真茶室", ms: "Restoran Halal Lian Thong" }, description: { en: "An old-school Halal Chinese coffee shop with a retro vibe. Serves fried noodles, herbal soups (pork-free), and vegetarian tofu.", zh: "港风清真茶室，菜品覆盖炒粉、肉骨茶(无猪肉)、纯素豆腐等。店员为资深本地长者，亲切友善，内环境复古。", ms: "Kedai kopi Cina Halal gaya lama dengan suasana retro. Menghidangkan mi goreng, sup herba (tanpa babi), dan tauhu vegetarian." }, address: "19, Jalan Kota, 34000 Taiping, Perak", hours: "Morning - Afternoon", sourceLink: "https://maps.app.goo.gl/3T3MvVpzGJDL4XGr9", mapsLink: "https://www.google.com/maps/search/?api=1&query=Lian+Thong+Restaurant+Taiping" }
+        ];
+
+        let currentLanguage = 'en';
+
+        const attractionsGrid = document.getElementById('attractions-grid');
+        const foodGrid = document.getElementById('food-grid');
+        const langSwitcher = document.getElementById('lang-switcher');
+
+        const createCard = (item, lang, isFood = false) => {
+            let sourceLinkHtml = '';
+            if (item.sourceLink) {
+                sourceLinkHtml = `<a href="${item.sourceLink}" target="_blank" class="text-sm font-medium text-[#C0846A] hover:underline">${languageData[lang].card.source}</a>`;
+            }
+            
+            let bookingHtml = '';
+            if (item.booking && item.bookingText) {
+                bookingHtml = `<div class="booking-note p-3 mt-4 rounded-lg text-sm">${languageData[lang].card.bookingNotePrefix}${item.bookingText[lang]}</div>`;
+            }
+            
+            let halalTagHtml = '';
+            if (isFood && item.halalStatus !== 'non-halal') {
+                const statusKey = item.halalStatus;
+                const tagText = languageData[lang].card[statusKey];
+                const tagColor = statusKey === 'halal' ? 'bg-green-500' : 'bg-blue-500';
+                halalTagHtml = `<div class="halal-tag ${tagColor}">${tagText}</div>`;
+            }
+
+            const categoryAttr = isFood ? `data-category="${item.category},${item.halalStatus}"` : `data-category="${item.category.join(',')}"`;
+            const hoursText = typeof item.hours === 'object' ? item.hours[lang] : item.hours;
+
+            const cardHtml = `
+                <div class="card bg-white rounded-xl shadow-md overflow-hidden relative" ${categoryAttr}>
+                    ${halalTagHtml}
+                    <div class="p-6 flex flex-col h-full">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">${item.name[lang]}</h3>
+                        <p class="text-gray-600 text-sm mb-4 flex-grow">${item.description[lang]}</p>
+                        <div class="space-y-2 text-sm text-gray-500 mt-auto">
+                            <p><span class="font-medium text-gray-600">📍 ${languageData[lang].card.address}:</span> ${item.address}</p>
+                            <p><span class="font-medium text-gray-600">⏰ ${languageData[lang].card.hours}:</span> ${hoursText}</p>
+                        </div>
+                        ${bookingHtml}
+                        <div class="mt-4 flex justify-between items-center">
+                            ${sourceLinkHtml}
+                            <a href="${item.mapsLink}" target="_blank" class="inline-block bg-[#C0846A] text-white text-sm font-bold py-2 px-4 rounded-lg hover:bg-opacity-90 transition-colors">
+                                ${languageData[lang].card.navigate}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return cardHtml;
+        };
+        
+        const renderContent = (lang) => {
+            document.querySelectorAll('[data-lang-key]').forEach(el => {
+                const key = el.dataset.langKey;
+                const [section, subkey] = key.split('.');
+                if (languageData[lang] && languageData[lang][section] && languageData[lang][section][subkey]) {
+                    el.innerText = languageData[lang][section][subkey];
+                }
+            });
+
+            attractionsGrid.innerHTML = '';
+            attractionsData.forEach(item => {
+                attractionsGrid.innerHTML += createCard(item, lang);
+            });
+
+            foodGrid.innerHTML = '';
+            foodData.forEach(item => {
+                foodGrid.innerHTML += createCard(item, lang, true);
+            });
+            
+            document.querySelectorAll('#attractions-filters button.active').forEach(btn => btn.click());
+            document.querySelectorAll('#food-filters button.active').forEach(btn => btn.click());
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const navAttractions = document.getElementById('nav-attractions');
+            const navFood = document.getElementById('nav-food');
+            const attractionsContent = document.getElementById('attractions-content');
+            const foodContent = document.getElementById('food-content');
+            const attractionsFilters = document.getElementById('attractions-filters');
+            const foodFilters = document.getElementById('food-filters');
+
+            langSwitcher.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    const lang = e.target.dataset.lang;
+                    if (lang !== currentLanguage) {
+                        currentLanguage = lang;
+                        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+                        langSwitcher.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+                        e.target.classList.add('active');
+                        renderContent(currentLanguage);
+                    }
+                }
+            });
+
+            navAttractions.addEventListener('click', () => {
+                navAttractions.classList.add('active');
+                navFood.classList.remove('active');
+                attractionsContent.classList.remove('hidden');
+                foodContent.classList.add('hidden');
+            });
+
+            navFood.addEventListener('click', () => {
+                navFood.classList.add('active');
+                navAttractions.classList.remove('active');
+                foodContent.classList.remove('hidden');
+                attractionsContent.classList.add('hidden');
+            });
+
+            const setupFilter = (filterContainer, grid) => {
+                filterContainer.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'BUTTON') {
+                        const filter = e.target.dataset.filter;
+                        
+                        filterContainer.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+                        e.target.classList.add('active');
+
+                        grid.querySelectorAll('.card').forEach(card => {
+                            const categories = card.dataset.category;
+                            if (filter === 'all' || categories.includes(filter)) {
+                                card.style.display = 'block';
+                            } else {
+                                card.style.display = 'none';
+                            }
+                        });
+                    }
+                });
+            };
+
+            setupFilter(attractionsFilters, attractionsGrid);
+            setupFilter(foodFilters, foodGrid);
+
+            renderContent(currentLanguage);
+        });
+    </script>
+
+</body>
+</html>
